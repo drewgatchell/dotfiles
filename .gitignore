@@ -28,3 +28,4 @@ docs/
 
 # Local Claude Code worktrees
 .worktrees/
+__pycache__/

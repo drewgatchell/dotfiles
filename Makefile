@@ -1,4 +1,4 @@
-.PHONY: help install update lint
+.PHONY: help install update lint test
 
 .DEFAULT_GOAL := help
 
@@ -23,3 +23,6 @@ update: ## Pull latest changes and run playbook
 
 lint: ## Lint Ansible playbook
 	cd ansible && ansible-lint site.yml
+
+test: ## Run the remote-session tests
+	python3 -m unittest discover -s remote/tests -t remote
