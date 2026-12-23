@@ -1,0 +1,37 @@
+---
+# go-dev / go-ops (remote/): a zellij session on another machine, with links
+# from its programs opening here.
+#
+# Every personal machine can connect out. The host half is opt-in, by creating
+# ~/.config/dotfiles/remote-host: its xdg-open never opens anything on the
+# machine's own screen, which would be wrong for a desktop you sit at.
+
+- name: Ensure ~/.local/bin exists
+  ansible.builtin.file:
+    path: "{{ ansible_facts['env']['HOME'] }}/.local/bin"
+    state: directory
+    mode: '0755'
+
+- name: Link the commands that connect out
+  ansible.builtin.file:
+    src: "{{ dotfiles_dir }}/remote/go_host.py"
+    dest: "{{ ansible_facts['env']['HOME'] }}/.local/bin/{{ item }}"
+    state: link
+  loop: [go-dev, go-ops]
+
+- name: Check whether this machine is a remote host
+  ansible.builtin.stat:
+    path: "{{ ansible_facts['env']['HOME'] }}/.config/dotfiles/remote-host"
+  register: remote_host_marker
+
+- name: Link the host half
+  ansible.builtin.file:
+    src: "{{ dotfiles_dir }}/remote/{{ item.src }}"
+    dest: "{{ ansible_facts['env']['HOME'] }}/.local/bin/{{ item.name }}"
+    state: link
+  loop:
+    - { name: go-session, src: session.sh }
+    - { name: xdg-open, src: open_link.py }
+  loop_control:
+    label: "{{ item.name }}"
+  when: remote_host_marker.stat.exists

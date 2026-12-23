@@ -30,6 +30,7 @@ personal adds the homelab and AI-agent tools:
 | `bao` (OpenBao), `woodpecker-cli`, `bw` (Bitwarden), `omp` | mise, `mise/personal.toml` |
 | `agy` (Antigravity CLI) | `antigravity` role |
 | Rex server (Linux) | `rex` role |
+| `go-dev`, `go-ops` | `remote` role |
 
 The profile is chosen once and saved outside the repo, as an Ansible local
 fact (`~/.config/dotfiles/facts.d/dotfiles.fact`); later runs read it back.
@@ -102,6 +103,7 @@ make help
 ├── mise/
 │   ├── config.toml             # mise tools for every machine
 │   └── personal.toml           # mise tools for personal machines
+├── remote/                     # go-dev / go-ops, and their tests (make test)
 ├── starship/
 │   └── starship.toml           # Prompt configuration
 ├── ghostty/
@@ -177,6 +179,7 @@ ssh-add -l  # Should list your keys
 | mise | ✓ | ✓ | mise, its tools; links `personal.toml` on personal machines |
 | antigravity | ✓ | ✓ | Personal: Antigravity CLI (`agy`), first install only; it self-updates |
 | rex | - | ✓ | Personal: Rex server from the vendor's apt repo |
+| remote | ✓ | ✓ | Personal: `go-dev`, `go-ops`; the host half where opted in |
 | ssh | ✓ | ✓ | SSH config; agent auto-detect (Bitwarden or 1Password) |
 | dotfiles | ✓ | ✓ | Create all symlinks |
 
@@ -188,6 +191,18 @@ ssh-add -l  # Should list your keys
 4. **Enable an SSH agent** (Bitwarden or 1Password) and add your keys
 5. **macOS: Rex** has no Homebrew cask; install the app (it includes Rex Server) from
    https://www.superlogical.com/rex/download
+
+## Remote sessions: go-dev and go-ops
+
+`go-dev` opens a zellij session on the SSH host `dev01`, and `go-ops` on
+`ops01`. Links opened by programs there open in the browser here, including
+sign-ins that return to a `localhost` address. `go-dev NAME` uses another
+session. A dropped connection reconnects.
+
+- **Every personal machine:** define `dev01` and `ops01` in `~/.ssh/config.local`.
+- **The hosts:** `mkdir -p ~/.config/dotfiles && touch ~/.config/dotfiles/remote-host`,
+  then `make install TAGS=remote`. A session is created from
+  `~/.config/zellij/layouts/<session>.kdl` if that exists.
 
 ## Updating
 

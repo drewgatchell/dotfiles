@@ -6,6 +6,7 @@ dotfiles_dir: "{{ ansible_facts['env']['HOME'] }}/.dotfiles"
 # Per-profile settings are in group_vars/<profile>.yml; these are the defaults.
 dotfiles_profile_fact_dir: "{{ ansible_facts['env']['HOME'] }}/.config/dotfiles/facts.d"
 dotfiles_rex: false
+dotfiles_remote: false
 dotfiles_antigravity: false
 dotfiles_mise_personal: false
 

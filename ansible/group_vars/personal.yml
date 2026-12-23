@@ -1,6 +1,8 @@
 ---
 # Personal machines: homelab and AI-agent tools on top of all.yml.
 dotfiles_rex: true
+# go-dev, go-ops: sessions on the homelab machines.
+dotfiles_remote: true
 dotfiles_antigravity: true
 # Links mise/personal.toml (omp, bao, bw, woodpecker-cli) into mise's conf.d.
 dotfiles_mise_personal: true

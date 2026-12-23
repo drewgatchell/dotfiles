@@ -161,3 +161,7 @@ mkcd() {
 # Load private tokens (WOKWI_CLI_TOKEN etc.)
 [[ -r ~/.config/secrets/env ]] && source ~/.config/secrets/env
 export GPG_TTY=$(tty)
+
+# On a machine reached with go-dev / go-ops, links open where you are sitting
+# (remote/open_link.py). go-session sets this for new sessions as well.
+[[ -e ~/.config/dotfiles/remote-host ]] && export BROWSER="$HOME/.local/bin/xdg-open"

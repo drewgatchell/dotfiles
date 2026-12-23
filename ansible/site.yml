@@ -54,6 +54,10 @@
         - ansible_facts['os_family'] == "Debian"
         - dotfiles_rex | bool
 
+    - role: remote
+      tags: [remote]
+      when: dotfiles_remote | bool
+
     # SSH configuration
     - role: ssh
       tags: [ssh]
