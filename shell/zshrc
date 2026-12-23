@@ -161,6 +161,3 @@ mkcd() {
 # Load private tokens (WOKWI_CLI_TOKEN etc.)
 [[ -r ~/.config/secrets/env ]] && source ~/.config/secrets/env
 export GPG_TTY=$(tty)
-
-# Cache the GPG passphrase so pass-secret-service (the Secret Service keyring) can decrypt
-keyring-unlock() { gpg -d ~/.password-store/secret-service/Default/*.gpg >/dev/null && echo unlocked; }
