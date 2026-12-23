@@ -6,6 +6,8 @@ dotfiles_dir: "{{ ansible_facts['env']['HOME'] }}/.dotfiles"
 python_version: "3.14"
 # Linux installs zellij from its GitHub release (not packaged in Debian); macOS uses Homebrew.
 zellij_version: "0.45.1"
+# Linux installer pin for a fresh machine; mise self-updates afterwards. macOS uses Homebrew.
+mise_version: "2026.12.15"
 
 # Homebrew packages (macOS)
 homebrew_packages:
@@ -59,5 +61,7 @@ dotfile_links:
     dest: "{{ ansible_facts['env']['HOME'] }}/.config/starship.toml"
   - src: ghostty/config
     dest: "{{ ansible_facts['env']['HOME'] }}/.config/ghostty/config"
+  - src: mise/config.toml
+    dest: "{{ ansible_facts['env']['HOME'] }}/.config/mise/config.toml"
   - src: zed/settings.json
     dest: "{{ ansible_facts['env']['HOME'] }}/.config/zed/settings.json"

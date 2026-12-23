@@ -67,7 +67,8 @@ if [[ -n "${TAGS:-}" ]]; then
     echo "    Tags: ${TAGS}"
 fi
 echo ""
-read -rp "Proceed? [y/N] " confirm
+# From the terminal, not stdin: under `curl ... | bash` stdin is the script itself.
+read -rp "Proceed? [y/N] " confirm < /dev/tty
 if [[ "${confirm}" != [yY] ]]; then
     echo "Aborted."
     exit 0

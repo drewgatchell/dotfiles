@@ -1,0 +1,37 @@
+---
+# mise manages language runtimes (Node today; pinned in mise/config.toml,
+# linked to ~/.config/mise/config.toml by the dotfiles role). It replaced fnm:
+# home-infra and other projects already pin their tools with mise.
+
+- name: Install mise via Homebrew (macOS)
+  community.general.homebrew:
+    name: mise
+    state: present
+  when: ansible_facts['os_family'] == "Darwin"
+  environment:
+    PATH: "/opt/homebrew/bin:/usr/local/bin:{{ ansible_facts['env']['PATH'] }}"
+
+# The installer puts a single binary in ~/.local/bin; mise updates itself
+# afterwards (`mise self-update`), so this only runs on a fresh machine.
+- name: Install mise via installer (Linux)
+  ansible.builtin.shell: |
+    set -o pipefail
+    curl -fsSL https://mise.run | MISE_VERSION="v{{ mise_version }}" sh
+  args:
+    executable: /bin/bash
+    creates: "{{ ansible_facts['env']['HOME'] }}/.local/bin/mise"
+  when: ansible_facts['os_family'] != "Darwin"
+
+- name: Link the global mise config before installing from it
+  ansible.builtin.file:
+    src: "{{ dotfiles_dir }}/mise/config.toml"
+    dest: "{{ ansible_facts['env']['HOME'] }}/.config/mise/config.toml"
+    state: link
+    force: true
+
+- name: Install the global tools (mise/config.toml)
+  ansible.builtin.command: mise install --yes
+  environment:
+    PATH: "/opt/homebrew/bin:/usr/local/bin:{{ ansible_facts['env']['HOME'] }}/.local/bin:{{ ansible_facts['env']['PATH'] }}"
+  register: mise_install
+  changed_when: "'installed' in mise_install.stderr or 'installed' in mise_install.stdout"

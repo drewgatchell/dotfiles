@@ -49,7 +49,7 @@ make help
 
 - **Shell:** oh-my-zsh, zsh as default shell
 - **Python:** uv (version + package management)
-- **Node.js:** fnm + LTS version
+- **Runtimes:** mise, with the global Node version pinned in `mise/config.toml`
 
 ## Directory Structure
 
@@ -70,6 +70,8 @@ make help
 │   └── gitignore_global        # Global gitignore
 ├── ssh/
 │   └── config                  # SSH configuration
+├── mise/
+│   └── config.toml             # Global runtimes (mise)
 ├── starship/
 │   └── starship.toml           # Prompt configuration
 ├── ghostty/
@@ -87,6 +89,7 @@ make help
 | `~/.gitignore_global` | `~/.dotfiles/git/gitignore_global` |
 | `~/.ssh/config` | `~/.dotfiles/ssh/config` |
 | `~/.config/starship.toml` | `~/.dotfiles/starship/starship.toml` |
+| `~/.config/mise/config.toml` | `~/.dotfiles/mise/config.toml` |
 | `~/.config/ghostty/config` | `~/.dotfiles/ghostty/config` |
 | `~/.config/zed/settings.json` | `~/.dotfiles/zed/settings.json` |
 
@@ -140,7 +143,7 @@ ssh-add -l  # Should list your keys
 | apt | - | ✓ | apt packages, starship, zellij, Rex server |
 | shell | ✓ | ✓ | oh-my-zsh, set zsh as default |
 | python | ✓ | ✓ | Install uv |
-| node | ✓ | ✓ | Install fnm + Node.js LTS |
+| mise | ✓ | ✓ | Install mise and the global tools in `mise/config.toml` |
 | ssh | ✓ | ✓ | SSH config; agent auto-detect (Bitwarden or 1Password) |
 | dotfiles | ✓ | ✓ | Create all symlinks |
 

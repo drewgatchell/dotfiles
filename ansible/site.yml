@@ -34,8 +34,8 @@
     - role: python
       tags: [python, uv]
 
-    - role: node
-      tags: [node, fnm]
+    - role: mise
+      tags: [mise, node]
 
     # SSH configuration
     - role: ssh

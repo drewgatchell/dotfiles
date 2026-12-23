@@ -49,11 +49,9 @@ export PATH="$HOME/.cargo/bin:$PATH"
 
 # --- Development Tools ---
 
-# fnm (Node.js version manager) — fast alternative to nvm
-# --use-on-cd: auto-switches node version when entering a directory with .nvmrc/.node-version
-if command -v fnm &> /dev/null; then
-    eval "$(fnm env --use-on-cd)"
-fi
+# mise: language runtimes (global Node in ~/.config/mise/config.toml, linked
+# from the dotfiles) and per-project tool pins (.mise.toml); switches on cd.
+command -v mise &> /dev/null && eval "$(mise activate zsh)"
 
 # Google Cloud SDK
 if [[ -f "$HOME/google-cloud-sdk/path.zsh.inc" ]]; then
@@ -145,9 +143,8 @@ mkcd() {
 # Use ~/.zshrc.local for: KUBECONFIG, work aliases, project-specific settings.
 [[ -f "$HOME/.zshrc.local" ]] && source "$HOME/.zshrc.local"
 
-# Linuxbrew and mise, only where installed (this file is shared with macOS and fresh machines)
+# Linuxbrew, only where installed (this file is shared with macOS and fresh machines)
 [[ -x /home/linuxbrew/.linuxbrew/bin/brew ]] && eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv zsh)"
-command -v mise &> /dev/null && eval "$(mise activate zsh)"
 
 # Load private tokens (WOKWI_CLI_TOKEN etc.)
 [[ -r ~/.config/secrets/env ]] && source ~/.config/secrets/env
