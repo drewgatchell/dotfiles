@@ -37,14 +37,13 @@ make help
 
 - **CLI Tools:** fastfetch, starship, jq, fzf, ripgrep, zellij
 - **Development:** git, gh, pipx, uv (Python), bitwarden-cli
-- **Casks:** antigravity, ghostty, google-cloud-sdk, jetbrains-toolbox, zed
+- **Casks:** ghostty, google-cloud-sdk, jetbrains-toolbox, zed
 
 ### Linux (via apt + installers)
 
 - **System:** build-essential, curl, git, unzip, zsh, fzf, ripgrep, jq
 - **Via Installers:** starship, zellij (pinned GitHub release)
 - **Rex server:** vendor apt repo (pinned above Debian's unrelated `rex`), per-user `rex.socket`
-- **Antigravity:** Google's `.deb` on first install; it adds its own apt repo, so `apt upgrade` updates it
 
 ### All Platforms
 
@@ -52,6 +51,7 @@ make help
 - **Python:** uv (version + package management)
 - **Runtimes:** mise, with the global Node version pinned in `mise/config.toml`
 - **omp** (omp.sh coding agent): pinned in `mise/config.toml`; zsh completions cached on first shell
+- **agy** (Google Antigravity CLI): `~/.local/bin/agy` from Google's release manifest (SHA-512 checked); updates itself
 
 ## Directory Structure
 
@@ -142,10 +142,11 @@ ssh-add -l  # Should list your keys
 | Role | macOS | Linux | Description |
 |------|:-----:|:-----:|-------------|
 | homebrew | ✓ | - | Install Homebrew and packages |
-| apt | - | ✓ | apt packages, starship, zellij, Rex server, Antigravity |
+| apt | - | ✓ | apt packages, starship, zellij, Rex server |
 | shell | ✓ | ✓ | oh-my-zsh, set zsh as default |
 | python | ✓ | ✓ | Install uv |
 | mise | ✓ | ✓ | Install mise and the global tools in `mise/config.toml` (Node, omp) |
+| antigravity | ✓ | ✓ | Antigravity CLI (`agy`), first install only; it self-updates |
 | ssh | ✓ | ✓ | SSH config; agent auto-detect (Bitwarden or 1Password) |
 | dotfiles | ✓ | ✓ | Create all symlinks |
 

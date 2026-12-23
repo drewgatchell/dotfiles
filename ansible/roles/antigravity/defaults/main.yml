@@ -1,0 +1,7 @@
+---
+antigravity_cli_bin: "{{ ansible_facts['env']['HOME'] }}/.local/bin/agy"
+antigravity_cli_manifest_base: https://antigravity-cli-auto-updater-974169037036.us-central1.run.app/manifests
+# Manifest names: linux_amd64, linux_arm64, darwin_amd64, darwin_arm64.
+antigravity_cli_platform: >-
+  {{ 'darwin' if ansible_facts['os_family'] == 'Darwin' else 'linux' }}_{{
+     'arm64' if ansible_facts['architecture'] in ['arm64', 'aarch64'] else 'amd64' }}

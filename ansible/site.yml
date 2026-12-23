@@ -37,6 +37,9 @@
     - role: mise
       tags: [mise, node]
 
+    - role: antigravity
+      tags: [antigravity, agy]
+
     # SSH configuration
     - role: ssh
       tags: [ssh]

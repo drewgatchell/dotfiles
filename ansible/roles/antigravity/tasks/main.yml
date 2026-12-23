@@ -1,0 +1,63 @@
+---
+# Google Antigravity CLI (agy), installed the way Google's install.sh does it
+# (https://antigravity.google/cli/install.sh): read the platform manifest,
+# download the archive, check its SHA-512, put the binary at ~/.local/bin/agy.
+# install.sh then runs `agy install`, which appends a PATH line to ~/.zshrc -
+# a tracked dotfile here, which already has ~/.local/bin on PATH - so that
+# step is skipped. agy updates itself in the background, so this only runs
+# when the binary is missing; it is never pinned or downgraded.
+
+- name: Check whether agy is installed
+  ansible.builtin.stat:
+    path: "{{ antigravity_cli_bin }}"
+  register: antigravity_cli_stat
+
+- name: Install agy
+  when: not antigravity_cli_stat.stat.exists
+  block:
+    - name: Read the Antigravity CLI release manifest
+      ansible.builtin.uri:
+        url: "{{ antigravity_cli_manifest_base }}/{{ antigravity_cli_platform }}.json"
+        return_content: true
+      register: antigravity_cli_manifest
+      check_mode: false
+
+    - name: Create the staging directory
+      ansible.builtin.tempfile:
+        state: directory
+        suffix: agy
+      register: antigravity_cli_tmp
+
+    - name: Download the agy archive (SHA-512 from the manifest)
+      ansible.builtin.get_url:
+        url: "{{ antigravity_cli_manifest.json.url }}"
+        dest: "{{ antigravity_cli_tmp.path }}/agy.tar.gz"
+        checksum: "sha512:{{ antigravity_cli_manifest.json.sha512 }}"
+        mode: '0644'
+
+    - name: Extract agy
+      ansible.builtin.unarchive:
+        src: "{{ antigravity_cli_tmp.path }}/agy.tar.gz"
+        dest: "{{ antigravity_cli_tmp.path }}"
+        include: [antigravity]
+        remote_src: true
+
+    - name: Ensure ~/.local/bin exists
+      ansible.builtin.file:
+        path: "{{ antigravity_cli_bin | dirname }}"
+        state: directory
+        mode: '0755'
+
+    - name: Put agy on PATH
+      ansible.builtin.copy:
+        src: "{{ antigravity_cli_tmp.path }}/antigravity"
+        dest: "{{ antigravity_cli_bin }}"
+        mode: '0755'
+        remote_src: true
+
+  always:
+    - name: Remove the staging directory
+      ansible.builtin.file:
+        path: "{{ antigravity_cli_tmp.path }}"
+        state: absent
+      when: antigravity_cli_tmp.path is defined
