@@ -26,13 +26,16 @@ case "$#:${1-}" in
     # For programs in a new session; see open_link.py.
     export BROWSER="$HOME/.local/bin/xdg-open"
     layout="$HOME/.config/zellij/layouts/$name.kdl"
-    set -- attach -b "$name"
-    [ ! -f "$layout" ] || set -- "$@" options --default-layout "$layout"
-    # Does nothing if the session is running; brings back a saved one.
-    created=$(zellij "$@" 2>&1) || {
-        printf '%s\n' "$created" >&2
-        exit 1
-    }
+    # Create it, or bring back a saved ("EXITED") one. "attach -b" fails if the
+    # session is already running.
+    if ! zellij list-sessions -n 2>/dev/null | grep -v EXITED | grep -q "^$name "; then
+        set -- attach -b "$name"
+        [ ! -f "$layout" ] || set -- "$@" options --default-layout "$layout"
+        created=$(zellij "$@" 2>&1) || {
+            printf '%s\n' "$created" >&2
+            exit 1
+        }
+    fi
     exec zellij attach "$name"
     ;;
 *) usage ;;

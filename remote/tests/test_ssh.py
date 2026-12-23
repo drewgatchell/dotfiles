@@ -14,6 +14,7 @@ import time
 import unittest
 import urllib.request
 from pathlib import Path
+from unittest import mock
 
 import go_host
 import open_link
@@ -95,10 +96,17 @@ class OverSsh(unittest.TestCase):
         self.addCleanup(server.server_close)
         self.addCleanup(server.shutdown)
         port = server.server_address[1]
+        # Both ends are this machine, so the "remote" listener looks local.
+        patch = mock.patch.object(go_host, "port_taken", return_value=False)
+        patch.start()
+        self.addCleanup(patch.stop)
         self.connection.open()
         self.assertEqual(self.send(f"http://localhost:{port}/"), 0)
         with urllib.request.urlopen(f"http://127.0.0.1:{port}/", timeout=5) as page:
             self.assertEqual(page.read(), b"signed in")
+        self.connection.release_port(port)
+        with self.assertRaises(OSError):
+            socket.create_connection(("127.0.0.1", port), 1)
 
     def test_port_already_used_here(self):
         with socket.socket() as taken:
@@ -127,6 +135,12 @@ class OverSsh(unittest.TestCase):
                         "127.0.0.1"], check=True, stderr=subprocess.DEVNULL)
         with contextlib.redirect_stderr(io.StringIO()):
             self.assertEqual(self.connection.run("true"), 255)
+
+    def test_drop_while_connecting_can_be_retried(self):
+        with mock.patch.object(self.connection, "_control", side_effect=RuntimeError("gone")):
+            with self.assertRaises(go_host.ConnectFailed) as caught:
+                self.connection.open()
+        self.assertEqual(caught.exception.status, go_host.DROPPED)
 
     def test_unreachable_host(self):
         ssh = [*self.ssh, "-o", f"Port={free_port(socket.AF_INET, '127.0.0.1')}"]

@@ -3,6 +3,7 @@ import io
 import platform
 import socket
 import tempfile
+import time
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -23,6 +24,9 @@ class FakeConnection:
         if port in self.busy:
             raise RuntimeError("bind failed")
 
+    def release_port(self, port):
+        self.log.append(("release", port))
+
 
 class Links(unittest.TestCase):
     def setUp(self):
@@ -30,6 +34,9 @@ class Links(unittest.TestCase):
         self.addCleanup(temp.cleanup)
         self.dir = Path(temp.name)
         self.log = []
+        taken = mock.patch.object(go_host, "port_taken", return_value=False)
+        self.port_taken = taken.start()
+        self.addCleanup(taken.stop)
 
     def serve(self, **kwargs):
         server = go_host.LinkServer(
@@ -56,8 +63,35 @@ class Links(unittest.TestCase):
         self.serve(busy={8250})
         status, err = self.send(SIGN_IN)
         self.assertEqual(status, 1)
-        self.assertIn(f"port 8250 is in use on {platform.node()}", err)
+        self.assertIn("port 8250", err)
+        self.assertIn("bind failed", err)
         self.assertEqual(self.log, [("forward", 8250)])
+
+    def test_port_answering_here_is_not_forwarded(self):
+        self.serve()
+        self.port_taken.return_value = True
+        status, err = self.send(SIGN_IN)
+        self.assertEqual(status, 1)
+        self.assertIn(f"port 8250 is in use on {platform.node()}", err)
+        self.assertEqual(self.log, [])
+
+    def test_sign_in_port_is_released_later(self):
+        with mock.patch.object(go_host, "SIGN_IN_TIME", 0.2):
+            self.serve()
+            self.send(SIGN_IN)
+            self.assertNotIn(("release", 8250), self.log)
+            time.sleep(0.5)
+            self.assertEqual(self.log[-1], ("release", 8250))
+            self.send(SIGN_IN)  # and can be used again
+        self.assertEqual(self.log.count(("forward", 8250)), 2)
+
+    def test_page_on_the_host_stays_reachable(self):
+        # A dev server's own page, not a sign-in: it must not stop working.
+        with mock.patch.object(go_host, "SIGN_IN_TIME", 0.1):
+            self.serve()
+            self.send("http://localhost:3000/")
+            time.sleep(0.3)
+        self.assertNotIn(("release", 3000), self.log)
 
     def test_same_port_twice_forwards_once(self):
         self.serve()
@@ -86,7 +120,24 @@ class Links(unittest.TestCase):
         self.assertIn("no browser", err)
 
 
+class PortTaken(unittest.TestCase):
+    def test_sees_listeners_on_both_loopback_addresses(self):
+        for family, address in ((socket.AF_INET, "127.0.0.1"), (socket.AF_INET6, "::1")):
+            with self.subTest(address=address), socket.socket(family) as server:
+                server.bind((address, 0))
+                port = server.getsockname()[1]
+                self.assertFalse(go_host.port_taken(port))
+                server.listen()
+                self.assertTrue(go_host.port_taken(port))
+
+
 class OpenBrowser(unittest.TestCase):
+    def test_browser_variable_is_not_passed_on(self):
+        # /usr/bin/xdg-open runs $BROWSER without a desktop. On a host that is
+        # our own opener, which would send the link straight back here.
+        with mock.patch.dict("os.environ", BROWSER="/x/xdg-open"):
+            go_host.open_browser(["sh", "-c", 'test -z "$BROWSER"'])
+
     def test_failure_raises_and_slow_start_does_not(self):
         with self.assertRaises(RuntimeError):
             go_host.open_browser(["false"])

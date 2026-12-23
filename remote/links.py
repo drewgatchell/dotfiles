@@ -31,6 +31,11 @@ def _loopback_port(url):
         return None
 
 
+def page_port(url):
+    """The port of a page served by the remote host itself, or None."""
+    return _loopback_port(url)
+
+
 def callback_ports(url):
     """Local ports the page will need: its own, or a sign-in's return address."""
     values = [value for _, value in parse_qsl(urlsplit(url).query)]

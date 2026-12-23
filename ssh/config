@@ -2,6 +2,14 @@
 # Managed by dotfiles: https://github.com/drew/dotfiles
 
 # =============================================================================
+# Local hosts (not in version control)
+# =============================================================================
+# First, because ssh keeps the first value it finds, and because after a Host
+# line it would belong to that host only.
+
+Include ~/.ssh/config.local
+
+# =============================================================================
 # Global Defaults
 # =============================================================================
 
@@ -52,9 +60,3 @@ Host gitlab.com
 #     HostName 10.0.0.50
 #     User admin
 #     ProxyJump jumphost.example.com
-
-# =============================================================================
-# Include local SSH config (not in version control)
-# =============================================================================
-
-Include ~/.ssh/config.local

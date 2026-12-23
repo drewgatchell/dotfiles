@@ -8,6 +8,7 @@ Host names are SSH aliases (~/.ssh/config.local). The host needs the dotfiles
 installed as a remote host. If the connection drops, this reconnects.
 """
 import contextlib
+import os
 import platform
 import re
 import secrets
@@ -22,7 +23,7 @@ import time
 from collections import namedtuple
 from pathlib import Path
 
-from links import browser_command, callback_ports, check
+from links import browser_command, callback_ports, check, page_port
 
 Target = namedtuple("Target", "host session tunnel")
 COMMANDS = {
@@ -34,9 +35,11 @@ DROPPED = 255  # ssh's own exit status, as opposed to the remote command's
 NOT_FOUND = 127
 RETRY_DELAY = 2
 BROWSER_WAIT = 2
+SIGN_IN_TIME = 300  # how long a sign-in may take before its port is given back
 # Leave the alternate screen, mouse reporting and hidden cursor that a session
 # cut off mid-way could not turn off itself.
-RESET_TERMINAL = "\033[?1049l\033[?1000l\033[?1002l\033[?1003l\033[?1006l\033[?2004l\033[?25h"
+RESET_TERMINAL = ("\033[?1049l\033[?1000l\033[?1002l\033[?1003l"
+                  "\033[?1004l\033[?1006l\033[?1015l\033[?2004l\033[?2031l\033[?25h")
 
 
 class ConnectFailed(Exception):
@@ -49,10 +52,22 @@ def say(message):
     print(f"{Path(sys.argv[0]).name}: {message}", file=sys.stderr)
 
 
+def port_taken(port):
+    """Does something here answer on this port? "localhost" can mean either address."""
+    for address in ("127.0.0.1", "::1"):
+        with contextlib.suppress(OSError):
+            socket.create_connection((address, port), 1).close()
+            return True
+    return False
+
+
 def open_browser(command):
     """Start the browser; raise RuntimeError if it fails straight away."""
+    # Without a desktop, /usr/bin/xdg-open runs $BROWSER. On a host that is our
+    # own opener, which would send the link round in circles.
+    env = {name: value for name, value in os.environ.items() if name != "BROWSER"}
     try:
-        process = subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+        process = subprocess.Popen(command, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
                                    stderr=subprocess.DEVNULL, start_new_session=True)
         status = process.wait(BROWSER_WAIT)
     except subprocess.TimeoutExpired:
@@ -70,7 +85,7 @@ class LinkServer:
 
     def __init__(self, path, connection, opener=open_browser):
         self.connection, self.opener = connection, opener
-        self.forwarded, self.lock = set(), threading.Lock()
+        self.forwarded, self.lock = {}, threading.Lock()  # port: its release timer, or None
         self.socket = socket.socket(socket.AF_UNIX)
         self.socket.bind(str(path))
         self.socket.listen()
@@ -80,6 +95,10 @@ class LinkServer:
         with contextlib.suppress(OSError):  # macOS: "not connected"
             self.socket.shutdown(socket.SHUT_RDWR)  # wakes _accept
         self.socket.close()
+        with self.lock:
+            for timer in self.forwarded.values():
+                if timer:
+                    timer.cancel()
 
     def _accept(self):
         while True:
@@ -110,14 +129,38 @@ class LinkServer:
         check(url)
         with self.lock:
             for port in callback_ports(url):
-                if port in self.forwarded:
-                    continue
-                try:
-                    self.connection.forward_port(port)
-                except RuntimeError as error:
-                    raise RuntimeError(f"port {port} is in use on {platform.node()}") from error
-                self.forwarded.add(port)
+                self._forward(port, keep=port == page_port(url))
         self.opener(browser_command(url))
+
+    def _forward(self, port, keep):
+        """Forward a port: for good if a page is served on it, else for one sign-in."""
+        if port in self.forwarded:
+            timer = self.forwarded[port]
+            keep = keep or timer is None
+            if timer:
+                timer.cancel()
+        elif port_taken(port):
+            raise RuntimeError(f"port {port} is in use on {platform.node()}")
+        else:
+            try:
+                self.connection.forward_port(port)
+            except RuntimeError as error:
+                raise RuntimeError(f"cannot forward port {port} from {platform.node()}: {error}") from error
+        self.forwarded[port] = None if keep else self._release_later(port)
+
+    def _release_later(self, port):
+        def release():
+            with self.lock:
+                if self.forwarded.get(port) is not timer:
+                    return  # used again in the meantime
+                del self.forwarded[port]
+                with contextlib.suppress(RuntimeError):  # the connection has gone
+                    self.connection.release_port(port)
+
+        timer = threading.Timer(SIGN_IN_TIME, release)
+        timer.daemon = True
+        timer.start()
+        return timer
 
 
 class Connection:
@@ -134,8 +177,8 @@ class Connection:
         return [*self.ssh, "-S", str(self.directory / "cm"), "-o", "ControlMaster=no",
                 "-o", "ProxyCommand=/usr/bin/false", *args]
 
-    def _control(self, *args):
-        result = subprocess.run(self._over_master("-O", "forward", *args, self.host),
+    def _control(self, action, *args):
+        result = subprocess.run(self._over_master("-O", action, *args, self.host),
                                 stdin=subprocess.DEVNULL, capture_output=True, text=True)
         if result.returncode:
             raise RuntimeError(result.stderr.strip())
@@ -157,9 +200,9 @@ class Connection:
         self.links = LinkServer(local, self, self.opener)
         remote = f"{asked.stdout.strip()}/{secrets.token_hex(8)}.sock"
         try:
-            self._control("-R", f"{remote}:{local}")
+            self._control("forward", "-R", f"{remote}:{local}")
         except RuntimeError as error:
-            raise ConnectFailed(f"cannot forward links from {self.host}: {error}", 1) from error
+            raise ConnectFailed(f"cannot forward links from {self.host}: {error}", DROPPED) from error
 
     def explain(self, status):
         if status == NOT_FOUND:
@@ -167,7 +210,10 @@ class Connection:
         return f"go-session failed on {self.host} (status {status})"
 
     def forward_port(self, port):
-        self._control("-L", f"127.0.0.1:{port}:localhost:{port}")
+        self._control("forward", "-L", f"127.0.0.1:{port}:localhost:{port}")
+
+    def release_port(self, port):
+        self._control("cancel", "-L", f"127.0.0.1:{port}:localhost:{port}")
 
     def run(self, command):
         return subprocess.run(self._over_master("-t", self.host, command)).returncode
