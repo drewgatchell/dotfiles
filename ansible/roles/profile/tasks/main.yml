@@ -1,0 +1,50 @@
+---
+# Which profile this machine is: personal or work. Given once with
+# -e dotfiles_profile=<name> (setup.sh asks; `make install PROFILE=<name>`),
+# then saved as an Ansible local fact outside the repo, so later runs read it
+# back as ansible_local.dotfiles.profile.name. -e always wins, so it is also
+# how a machine changes profile. No saved profile and none given: stop, so a
+# machine never gets a profile by default.
+
+- name: Read the saved profile
+  ansible.builtin.setup:
+    fact_path: "{{ dotfiles_profile_fact_dir }}"
+    filter: ansible_local
+
+- name: Work out the profile
+  ansible.builtin.set_fact:
+    dotfiles_profile_active: >-
+      {{ dotfiles_profile | default(ansible_local['dotfiles']['profile']['name'] | default(''), true) }}
+
+- name: Require a known profile
+  ansible.builtin.assert:
+    that: dotfiles_profile_active in ['personal', 'work']
+    fail_msg: >-
+      No profile saved on this machine ({{ dotfiles_profile_fact_dir }}/dotfiles.fact).
+      Choose one: make install PROFILE=personal (or PROFILE=work).
+    quiet: true
+
+- name: Ensure the fact directory exists
+  ansible.builtin.file:
+    path: "{{ dotfiles_profile_fact_dir }}"
+    state: directory
+    mode: '0755'
+
+- name: Save the profile
+  ansible.builtin.copy:
+    dest: "{{ dotfiles_profile_fact_dir }}/dotfiles.fact"
+    mode: '0644'
+    content: |
+      # Written by the dotfiles playbook. Change with: make install PROFILE=<personal|work>
+      [profile]
+      name={{ dotfiles_profile_active }}
+
+# group_vars/<profile>.yml now apply to the rest of the play.
+- name: Join the profile's group
+  ansible.builtin.group_by:
+    key: "{{ dotfiles_profile_active }}"
+  changed_when: false
+
+- name: Show the profile
+  ansible.builtin.debug:
+    msg: "Profile: {{ dotfiles_profile_active }}"

@@ -1,7 +1,8 @@
 ---
-# mise manages language runtimes (Node today; pinned in mise/config.toml,
-# linked to ~/.config/mise/config.toml by the dotfiles role). It replaced fnm:
-# home-infra and other projects already pin their tools with mise.
+# mise manages runtimes and CLIs: mise/config.toml (every machine) is linked
+# to ~/.config/mise/config.toml, and mise/personal.toml is linked into
+# ~/.config/mise/conf.d on personal machines only. It replaced fnm: home-infra
+# and other projects already pin their tools with mise.
 
 - name: Install mise via Homebrew (macOS)
   community.general.homebrew:
@@ -22,10 +23,26 @@
     creates: "{{ ansible_facts['env']['HOME'] }}/.local/bin/mise"
   when: ansible_facts['os_family'] != "Darwin"
 
+# Older mise releases have stale registry entries (the Bitwarden CLI's
+# release files were renamed), so bring an old install up to mise_version.
+- name: Read the installed mise version (Linux)
+  ansible.builtin.command: "{{ ansible_facts['env']['HOME'] }}/.local/bin/mise --version"
+  register: mise_installed
+  changed_when: false
+  check_mode: false
+  when: ansible_facts['os_family'] != "Darwin"
+
+- name: Update mise (Linux) to {{ mise_version }}
+  ansible.builtin.command: "{{ ansible_facts['env']['HOME'] }}/.local/bin/mise self-update {{ mise_version }} --yes"
+  changed_when: true
+  when:
+    - ansible_facts['os_family'] != "Darwin"
+    - mise_installed.stdout.split()[0] is version(mise_version, '<')
+
 # This role runs before the dotfiles role, which creates link parents.
-- name: Ensure ~/.config/mise exists
+- name: Ensure ~/.config/mise/conf.d exists
   ansible.builtin.file:
-    path: "{{ ansible_facts['env']['HOME'] }}/.config/mise"
+    path: "{{ ansible_facts['env']['HOME'] }}/.config/mise/conf.d"
     state: directory
     mode: '0755'
 
@@ -36,9 +53,29 @@
     state: link
     force: true
 
-- name: Install the global tools (mise/config.toml)
-  ansible.builtin.command: mise install --yes
+- name: Link the personal tools into conf.d (personal profile)
+  ansible.builtin.file:
+    src: "{{ dotfiles_dir }}/mise/personal.toml"
+    dest: "{{ ansible_facts['env']['HOME'] }}/.config/mise/conf.d/personal.toml"
+    state: link
+    force: true
+  when: dotfiles_mise_personal | bool
+
+# Unlinking leaves already-installed tools on disk (`mise prune` removes them),
+# but they are no longer on PATH.
+- name: Unlink the personal tools (work profile)
+  ansible.builtin.file:
+    path: "{{ ansible_facts['env']['HOME'] }}/.config/mise/conf.d/personal.toml"
+    state: absent
+  when: not (dotfiles_mise_personal | bool)
+
+# From $HOME, so no project's mise.toml is picked up.
+- name: Install the global tools
+  ansible.builtin.command:
+    cmd: mise install --yes
+    chdir: "{{ ansible_facts['env']['HOME'] }}"
   environment:
     PATH: "/opt/homebrew/bin:/usr/local/bin:{{ ansible_facts['env']['HOME'] }}/.local/bin:{{ ansible_facts['env']['PATH'] }}"
   register: mise_install
-  changed_when: "'installed' in mise_install.stderr or 'installed' in mise_install.stdout"
+  # Its summary reads "installed N tools"; N > 0 is a change ("already installed" is not).
+  changed_when: (mise_install.stdout ~ mise_install.stderr) is regex('installed [1-9][0-9]* tool')

@@ -4,6 +4,13 @@
   gather_facts: true
 
   pre_tasks:
+    - name: Profile (personal | work)
+      ansible.builtin.include_role:
+        name: profile
+        apply:
+          tags: [always]
+      tags: [always]
+
     - name: Ensure .config directory exists
       ansible.builtin.file:
         path: "{{ ansible_facts['env']['HOME'] }}/.config"
@@ -39,6 +46,13 @@
 
     - role: antigravity
       tags: [antigravity, agy]
+      when: dotfiles_antigravity | bool
+
+    - role: rex
+      tags: [rex]
+      when:
+        - ansible_facts['os_family'] == "Debian"
+        - dotfiles_rex | bool
 
     # SSH configuration
     - role: ssh

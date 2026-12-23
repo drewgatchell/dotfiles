@@ -10,7 +10,8 @@ Portable dotfiles repository using Ansible for system provisioning. Supports mac
 curl -sL https://raw.githubusercontent.com/drewgatchell/dotfiles/main/setup.sh | bash
 ```
 
-> **Note:** The setup script will prompt for confirmation before making changes.
+> **Note:** The setup script asks which profile the machine is (first run only),
+> then for confirmation before making changes.
 
 ### Existing Clone
 
@@ -18,6 +19,29 @@ curl -sL https://raw.githubusercontent.com/drewgatchell/dotfiles/main/setup.sh |
 cd ~/.dotfiles
 make install
 ```
+
+### Profiles: personal or work
+
+Every machine is either `personal` or `work`. Work gets the shared base;
+personal adds the homelab and AI-agent tools:
+
+| Personal only | |
+|---|---|
+| `bao` (OpenBao), `woodpecker-cli`, `bw` (Bitwarden), `omp` | mise, `mise/personal.toml` |
+| `agy` (Antigravity CLI) | `antigravity` role |
+| Rex server (Linux) | `rex` role |
+
+The profile is chosen once and saved outside the repo, as an Ansible local
+fact (`~/.config/dotfiles/facts.d/dotfiles.fact`); later runs read it back.
+`setup.sh` asks for it; with `make`, give it on the first run:
+
+```bash
+make install PROFILE=personal   # or PROFILE=work; also how to switch later
+```
+
+A run with no saved profile and none given stops before changing anything.
+Per-profile switches live in `ansible/group_vars/{personal,work}.yml`; Ansible
+puts the machine in that group (`group_by`) at the start of each run.
 
 Or run specific roles:
 
@@ -36,22 +60,23 @@ make help
 ### macOS (via Homebrew)
 
 - **CLI Tools:** fastfetch, starship, jq, fzf, ripgrep, zellij
-- **Development:** git, gh, pipx, uv (Python), bitwarden-cli
+- **Development:** git, pipx, uv (Python)
 - **Casks:** ghostty, google-cloud-sdk, jetbrains-toolbox, zed
 
 ### Linux (via apt + installers)
 
 - **System:** build-essential, curl, git, unzip, zsh, fzf, ripgrep, jq
 - **Via Installers:** starship, zellij (pinned GitHub release)
-- **Rex server:** vendor apt repo (pinned above Debian's unrelated `rex`), per-user `rex.socket`
+- **Ghostty:** Mike Kasberg's per-release `.deb` (the project ships none), pinned by `ghostty_deb_version`
+- **Rex server** (personal): vendor apt repo (pinned above Debian's unrelated `rex`), per-user `rex.socket`
 
 ### All Platforms
 
 - **Shell:** oh-my-zsh, zsh as default shell
 - **Python:** uv (version + package management)
-- **Runtimes:** mise, with the global Node version pinned in `mise/config.toml`
-- **omp** (omp.sh coding agent): pinned in `mise/config.toml`; zsh completions cached on first shell
-- **agy** (Google Antigravity CLI): `~/.local/bin/agy` from Google's release manifest (SHA-512 checked); updates itself
+- **mise:** Node and `gh` on every machine (`mise/config.toml`); personal machines add `bao`, `woodpecker-cli`, `bw` and `omp` (`mise/personal.toml`, linked into `~/.config/mise/conf.d`)
+- **omp** (personal): zsh completions cached on first shell
+- **agy** (personal, Google Antigravity CLI): `~/.local/bin/agy` from Google's release manifest (SHA-512 checked); updates itself
 
 ## Directory Structure
 
@@ -61,7 +86,9 @@ make help
 ├── ansible/
 │   ├── site.yml                # Main playbook
 │   ├── inventory/localhost.yml
-│   ├── group_vars/all.yml      # Package lists
+│   ├── group_vars/all.yml      # Package lists, defaults
+│   ├── group_vars/personal.yml # Personal profile switches
+│   ├── group_vars/work.yml     # Work profile switches
 │   └── roles/                  # Ansible roles
 ├── shell/
 │   ├── zshrc                   # Main zsh config
@@ -73,7 +100,8 @@ make help
 ├── ssh/
 │   └── config                  # SSH configuration
 ├── mise/
-│   └── config.toml             # Global runtimes (mise)
+│   ├── config.toml             # mise tools for every machine
+│   └── personal.toml           # mise tools for personal machines
 ├── starship/
 │   └── starship.toml           # Prompt configuration
 ├── ghostty/
@@ -142,11 +170,13 @@ ssh-add -l  # Should list your keys
 | Role | macOS | Linux | Description |
 |------|:-----:|:-----:|-------------|
 | homebrew | ✓ | - | Install Homebrew and packages |
-| apt | - | ✓ | apt packages, starship, zellij, Rex server |
+| profile | ✓ | ✓ | Read or save the profile; join its group (always runs) |
+| apt | - | ✓ | apt packages, starship, zellij, Ghostty |
 | shell | ✓ | ✓ | oh-my-zsh, set zsh as default |
 | python | ✓ | ✓ | Install uv |
-| mise | ✓ | ✓ | Install mise and the global tools in `mise/config.toml` (Node, omp) |
-| antigravity | ✓ | ✓ | Antigravity CLI (`agy`), first install only; it self-updates |
+| mise | ✓ | ✓ | mise, its tools; links `personal.toml` on personal machines |
+| antigravity | ✓ | ✓ | Personal: Antigravity CLI (`agy`), first install only; it self-updates |
+| rex | - | ✓ | Personal: Rex server from the vendor's apt repo |
 | ssh | ✓ | ✓ | SSH config; agent auto-detect (Bitwarden or 1Password) |
 | dotfiles | ✓ | ✓ | Create all symlinks |
 

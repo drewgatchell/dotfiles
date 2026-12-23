@@ -1,0 +1,43 @@
+---
+# --- Rex (superlogical.com/rex): server from the vendor's apt repo ---
+# Debian ships an unrelated Perl package also named "rex"; pin it away so
+# only the vendor's package can ever be installed under that name.
+- name: Add the Rex apt repository
+  ansible.builtin.deb822_repository:
+    name: rex
+    types: deb
+    uris: https://pkgs.superlogical.com/rex/apt
+    suites: stable
+    components: main
+    architectures: "{{ 'arm64' if ansible_facts['architecture'] == 'aarch64' else 'amd64' }}"
+    signed_by: https://pkgs.superlogical.com/rex/keys/rex.asc
+  become: true
+
+- name: Prefer the vendor's rex over Debian's
+  ansible.builtin.copy:
+    dest: /etc/apt/preferences.d/rex
+    mode: '0644'
+    content: |
+      Package: rex
+      Pin: origin pkgs.superlogical.com
+      Pin-Priority: 1001
+
+      Package: rex
+      Pin: release *
+      Pin-Priority: -1
+  become: true
+
+- name: Install Rex
+  ansible.builtin.apt:
+    name: rex
+    state: present
+    update_cache: true
+  become: true
+
+# Per-user server: the packaged user socket starts rex on first connection.
+- name: Enable the per-user Rex socket
+  ansible.builtin.systemd_service:
+    name: rex.socket
+    scope: user
+    enabled: true
+    state: started

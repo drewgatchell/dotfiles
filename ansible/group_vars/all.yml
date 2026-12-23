@@ -2,26 +2,33 @@
 # Dotfiles directory
 dotfiles_dir: "{{ ansible_facts['env']['HOME'] }}/.dotfiles"
 
+# Profile (personal | work): chosen once, saved here as an Ansible local fact.
+# Per-profile settings are in group_vars/<profile>.yml; these are the defaults.
+dotfiles_profile_fact_dir: "{{ ansible_facts['env']['HOME'] }}/.config/dotfiles/facts.d"
+dotfiles_rex: false
+dotfiles_antigravity: false
+dotfiles_mise_personal: false
+
 # Tool versions
 python_version: "3.14"
 # Linux installs zellij from its GitHub release (not packaged in Debian); macOS uses Homebrew.
 zellij_version: "0.45.1"
 # Linux installer pin for a fresh machine; mise self-updates afterwards. macOS uses Homebrew.
 mise_version: "2026.12.15"
+# Ghostty on Linux (mkasberg/ghostty-ubuntu), as dpkg reports the version.
+ghostty_deb_version: "1.4.0-0~ppa2"
 
-# Homebrew packages (macOS)
+# Homebrew packages (macOS). gh and the Bitwarden CLI come from mise.
 homebrew_packages:
   - fastfetch
   - starship
   - pipx
   - uv
   - git
-  - gh
   - jq
   - fzf
   - ripgrep
   - zellij
-  - bitwarden-cli
 
 # Casks may declare `app` so the role can skip install when the app
 # already exists in /Applications (e.g. a self-updating app like Ghostty

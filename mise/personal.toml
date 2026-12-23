@@ -1,0 +1,12 @@
+# Personal machines only: linked into ~/.config/mise/conf.d by the dotfiles
+# playbook when the profile is personal.
+[tools]
+# omp (omp.sh): terminal coding agent. Raw release binaries, renamed to omp.
+# It releases several times a day; bump deliberately (`mise up --bump` or edit).
+"github:can1357/oh-my-pi" = { version = "19.8.11", bin = "omp" }
+# Homelab: OpenBao CLI (bao) and the Woodpecker CI CLI. mise says x64/macos
+# where Woodpecker's release files say amd64/darwin.
+openbao = "2.7.1"
+"github:woodpecker-ci/woodpecker" = { version = "3.21.0", asset_pattern = 'woodpecker-cli_{{ os(macos="darwin") }}_{{ arch(x64="amd64") }}.tar.gz', bin = "woodpecker-cli" }
+# Bitwarden CLI (bw).
+bitwarden = "2026.11.2"

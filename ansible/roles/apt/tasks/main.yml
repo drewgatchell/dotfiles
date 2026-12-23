@@ -34,45 +34,25 @@
   become: true
   when: apt_zellij_installed.stdout != 'zellij ' ~ zellij_version
 
-# --- Rex (superlogical.com/rex): server from the vendor's apt repo ---
-# Debian ships an unrelated Perl package also named "rex"; pin it away so
-# only the vendor's package can ever be installed under that name.
-- name: Add the Rex apt repository (Linux)
-  ansible.builtin.deb822_repository:
-    name: rex
-    types: deb
-    uris: https://pkgs.superlogical.com/rex/apt
-    suites: stable
-    components: main
-    architectures: "{{ 'arm64' if ansible_facts['architecture'] == 'aarch64' else 'amd64' }}"
-    signed_by: https://pkgs.superlogical.com/rex/keys/rex.asc
-  become: true
+# --- Ghostty: the project publishes no .deb; Mike Kasberg's builds
+# (github.com/mkasberg/ghostty-ubuntu) are per release: trixie, forky, or the
+# Ubuntu version number. Reinstalled only when ghostty_deb_version changes.
+- name: Check installed Ghostty version (Linux)
+  ansible.builtin.command: dpkg-query -W -f=${Version} ghostty
+  register: apt_ghostty_installed
+  changed_when: false
+  failed_when: false
+  check_mode: false
 
-- name: Prefer the vendor's rex over Debian's (Linux)
-  ansible.builtin.copy:
-    dest: /etc/apt/preferences.d/rex
-    mode: '0644'
-    content: |
-      Package: rex
-      Pin: origin pkgs.superlogical.com
-      Pin-Priority: 1001
-
-      Package: rex
-      Pin: release *
-      Pin-Priority: -1
-  become: true
-
-- name: Install Rex (Linux)
+- name: Install Ghostty (Linux) {{ ghostty_deb_version }}
+  vars:
+    apt_ghostty_arch: "{{ 'arm64' if ansible_facts['architecture'] == 'aarch64' else 'amd64' }}"
+    apt_ghostty_release: >-
+      {{ ansible_facts['distribution_version'] if ansible_facts['distribution'] == 'Ubuntu'
+         else ansible_facts['distribution_release'] }}
   ansible.builtin.apt:
-    name: rex
-    state: present
-    update_cache: true
+    deb: >-
+      https://github.com/mkasberg/ghostty-ubuntu/releases/download/{{ ghostty_deb_version | replace('~', '-') }}/ghostty_{{
+      ghostty_deb_version | replace('~', '.') }}_{{ apt_ghostty_arch }}_{{ apt_ghostty_release }}.deb
   become: true
-
-# Per-user server: the packaged user socket starts rex on first connection.
-- name: Enable the per-user Rex socket (Linux)
-  ansible.builtin.systemd_service:
-    name: rex.socket
-    scope: user
-    enabled: true
-    state: started
+  when: apt_ghostty_installed.stdout != ghostty_deb_version

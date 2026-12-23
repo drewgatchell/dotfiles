@@ -3,6 +3,8 @@ set -euo pipefail
 
 DOTFILES_DIR="${HOME}/.dotfiles"
 TAGS="${TAGS:-}"
+PROFILE="${PROFILE:-}"
+PROFILE_FACT="${HOME}/.config/dotfiles/facts.d/dotfiles.fact"
 
 echo "==> Dotfiles Setup"
 echo "    Repository: ${DOTFILES_DIR}"
@@ -59,12 +61,27 @@ install_ansible() {
 
 install_ansible
 
+# Profile: personal or work. Asked once; the playbook saves it, so later runs
+# (and `make install`) reuse it. PROFILE=... in the environment skips the question.
+if [[ -z "${PROFILE}" && ! -f "${PROFILE_FACT}" ]]; then
+    echo ""
+    echo "==> Which profile is this machine?"
+    echo "    personal: everything, including homelab and AI-agent tools"
+    echo "    work:     the shared base only"
+    while [[ "${PROFILE}" != "personal" && "${PROFILE}" != "work" ]]; do
+        read -rp "Profile [personal/work]: " PROFILE < /dev/tty
+    done
+fi
+
 # Run Ansible playbook
 echo ""
 echo "==> Ready to run Ansible playbook"
 echo "    This will install packages and configure your system."
 if [[ -n "${TAGS:-}" ]]; then
     echo "    Tags: ${TAGS}"
+fi
+if [[ -n "${PROFILE}" ]]; then
+    echo "    Profile: ${PROFILE}"
 fi
 echo ""
 # From the terminal, not stdin: under `curl ... | bash` stdin is the script itself.
@@ -78,11 +95,10 @@ echo ""
 echo "==> Running Ansible playbook..."
 cd "${DOTFILES_DIR}/ansible"
 
-if [[ -n "${TAGS:-}" ]]; then
-    ansible-playbook site.yml --tags "${TAGS}"
-else
-    ansible-playbook site.yml
-fi
+args=()
+[[ -n "${TAGS:-}" ]] && args+=(--tags "${TAGS}")
+[[ -n "${PROFILE}" ]] && args+=(-e "dotfiles_profile=${PROFILE}")
+ansible-playbook site.yml ${args[@]+"${args[@]}"}
 
 echo ""
 echo "==> Setup complete!"

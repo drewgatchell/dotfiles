@@ -9,15 +9,13 @@ help: ## Show available targets
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  make %-12s %s\n", $$1, $$2}'
 	@echo ""
 	@echo "Examples:"
+	@echo "  make install PROFILE=personal  First run on a machine (or to switch profile)"
 	@echo "  make install TAGS=shell,git   Run only specific roles"
 
-install: ## Run Ansible playbook (use TAGS= for specific roles)
-	@cd ansible && \
-	if [ -n "$(TAGS)" ]; then \
-		ansible-playbook site.yml --tags "$(TAGS)"; \
-	else \
-		ansible-playbook site.yml; \
-	fi
+install: ## Run Ansible playbook (TAGS= for specific roles; PROFILE=personal|work once per machine)
+	@cd ansible && ansible-playbook site.yml \
+		$(if $(TAGS),--tags "$(TAGS)") \
+		$(if $(PROFILE),-e dotfiles_profile=$(PROFILE))
 
 update: ## Pull latest changes and run playbook
 	git pull

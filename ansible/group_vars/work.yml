@@ -1,0 +1,6 @@
+---
+# Work machines: only what all.yml installs. Kept explicit so the choice is
+# visible here; the defaults in all.yml say the same.
+dotfiles_rex: false
+dotfiles_antigravity: false
+dotfiles_mise_personal: false

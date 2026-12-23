@@ -1,5 +1,5 @@
+# Global tools on every machine (personal and work). Personal-only tools are in
+# personal.toml. Projects pin their own versions in their own mise.toml.
 [tools]
 node = "26.15.1"
-# omp (omp.sh): terminal coding agent. Raw release binaries, renamed to omp.
-# It releases several times a day; bump deliberately (`mise up --bump` or edit).
-"github:can1357/oh-my-pi" = { version = "19.8.11", bin = "omp" }
+gh = "2.108.0"
