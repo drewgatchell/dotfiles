@@ -53,6 +53,18 @@ export PATH="$HOME/.cargo/bin:$PATH"
 # from the dotfiles) and per-project tool pins (.mise.toml); switches on cd.
 command -v mise &> /dev/null && eval "$(mise activate zsh)"
 
+# omp completions take ~2 s to generate, so they are cached where oh-my-zsh
+# already looks ($ZSH_CACHE_DIR/completions is on fpath) and rebuilt in the
+# background whenever the omp binary is newer than the cache (an upgrade).
+if command -v omp &> /dev/null; then
+    _omp_comp="${ZSH_CACHE_DIR:-$HOME/.cache/oh-my-zsh}/completions/_omp"
+    if [[ ! -s "$_omp_comp" || "$(command -v omp)" -nt "$_omp_comp" ]]; then
+        mkdir -p "${_omp_comp:h}"
+        ( omp completions zsh > "$_omp_comp.tmp" && mv "$_omp_comp.tmp" "$_omp_comp" ) &!
+    fi
+    unset _omp_comp
+fi
+
 # Google Cloud SDK
 if [[ -f "$HOME/google-cloud-sdk/path.zsh.inc" ]]; then
     source "$HOME/google-cloud-sdk/path.zsh.inc"

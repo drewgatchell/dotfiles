@@ -76,3 +76,24 @@
     scope: user
     enabled: true
     state: started
+
+# --- Google Antigravity (antigravity.google): desktop app ---
+# The package ships its apt repo and signing key as its own conffiles
+# (/etc/apt/sources.list.d/antigravity-app.list, /etc/apt/keyrings/
+# antigravity-repo-key.gpg), so the playbook installs the .deb once and lets
+# the package own the repo; apt upgrade keeps it current. Only installed when
+# absent, so a re-run never downgrades it to the pinned first-install build.
+- name: Check whether Antigravity is installed (Linux)
+  ansible.builtin.command: dpkg-query -W -f=${Status} antigravity-app
+  register: apt_antigravity_installed
+  changed_when: false
+  failed_when: false
+  check_mode: false
+
+- name: Install Antigravity from Google's .deb (Linux, first install)
+  ansible.builtin.apt:
+    deb: "{{ antigravity_deb_url }}"
+  become: true
+  when:
+    - ansible_facts['architecture'] == 'x86_64'
+    - "'install ok installed' not in apt_antigravity_installed.stdout"

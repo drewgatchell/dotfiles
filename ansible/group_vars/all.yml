@@ -8,6 +8,9 @@ python_version: "3.14"
 zellij_version: "0.45.1"
 # Linux installer pin for a fresh machine; mise self-updates afterwards. macOS uses Homebrew.
 mise_version: "2026.12.15"
+# Google Antigravity (desktop app) on Linux: first install only. The package
+# brings its own apt repo, so later versions arrive with apt upgrade.
+antigravity_deb_url: "https://storage.googleapis.com/antigravity-public/antigravity-hub/2.43.0-5263520628080640/linux-x64/Antigravity.deb"
 
 # Homebrew packages (macOS)
 homebrew_packages:
@@ -29,6 +32,8 @@ homebrew_packages:
 homebrew_casks:
   - name: ghostty
     app: Ghostty.app
+  - name: antigravity
+    app: Antigravity.app
   - name: google-cloud-sdk
   - name: jetbrains-toolbox
     app: JetBrains Toolbox.app

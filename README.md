@@ -37,19 +37,21 @@ make help
 
 - **CLI Tools:** fastfetch, starship, jq, fzf, ripgrep, zellij
 - **Development:** git, gh, pipx, uv (Python), bitwarden-cli
-- **Casks:** google-cloud-sdk
+- **Casks:** antigravity, ghostty, google-cloud-sdk, jetbrains-toolbox, zed
 
 ### Linux (via apt + installers)
 
 - **System:** build-essential, curl, git, unzip, zsh, fzf, ripgrep, jq
 - **Via Installers:** starship, zellij (pinned GitHub release)
 - **Rex server:** vendor apt repo (pinned above Debian's unrelated `rex`), per-user `rex.socket`
+- **Antigravity:** Google's `.deb` on first install; it adds its own apt repo, so `apt upgrade` updates it
 
 ### All Platforms
 
 - **Shell:** oh-my-zsh, zsh as default shell
 - **Python:** uv (version + package management)
 - **Runtimes:** mise, with the global Node version pinned in `mise/config.toml`
+- **omp** (omp.sh coding agent): pinned in `mise/config.toml`; zsh completions cached on first shell
 
 ## Directory Structure
 
@@ -140,10 +142,10 @@ ssh-add -l  # Should list your keys
 | Role | macOS | Linux | Description |
 |------|:-----:|:-----:|-------------|
 | homebrew | ✓ | - | Install Homebrew and packages |
-| apt | - | ✓ | apt packages, starship, zellij, Rex server |
+| apt | - | ✓ | apt packages, starship, zellij, Rex server, Antigravity |
 | shell | ✓ | ✓ | oh-my-zsh, set zsh as default |
 | python | ✓ | ✓ | Install uv |
-| mise | ✓ | ✓ | Install mise and the global tools in `mise/config.toml` |
+| mise | ✓ | ✓ | Install mise and the global tools in `mise/config.toml` (Node, omp) |
 | ssh | ✓ | ✓ | SSH config; agent auto-detect (Bitwarden or 1Password) |
 | dotfiles | ✓ | ✓ | Create all symlinks |
 
