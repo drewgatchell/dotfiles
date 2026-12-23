@@ -7,7 +7,7 @@ Portable dotfiles repository using Ansible for system provisioning. Supports mac
 ### Fresh Machine (curl | bash)
 
 ```bash
-curl -sL https://raw.githubusercontent.com/drew/dotfiles/main/setup.sh | bash
+curl -sL https://raw.githubusercontent.com/drewgatchell/dotfiles/main/setup.sh | bash
 ```
 
 > **Note:** The setup script will prompt for confirmation before making changes.
@@ -35,14 +35,15 @@ make help
 
 ### macOS (via Homebrew)
 
-- **CLI Tools:** fastfetch, starship, jq, fzf, ripgrep, neovim
+- **CLI Tools:** fastfetch, starship, jq, fzf, ripgrep, zellij
 - **Development:** git, gh, pipx, uv (Python), bitwarden-cli
 - **Casks:** google-cloud-sdk
 
 ### Linux (via apt + installers)
 
 - **System:** build-essential, curl, git, unzip, zsh, fzf, ripgrep, jq
-- **Via Installers:** starship, neovim (AppImage)
+- **Via Installers:** starship, zellij (pinned GitHub release)
+- **Rex server:** vendor apt repo (pinned above Debian's unrelated `rex`), per-user `rex.socket`
 
 ### All Platforms
 
@@ -71,8 +72,6 @@ make help
 │   └── config                  # SSH configuration
 ├── starship/
 │   └── starship.toml           # Prompt configuration
-├── nvim/
-│   └── init.lua                # Neovim configuration
 ├── ghostty/
 │   └── config                  # Ghostty terminal config
 └── zed/
@@ -88,7 +87,6 @@ make help
 | `~/.gitignore_global` | `~/.dotfiles/git/gitignore_global` |
 | `~/.ssh/config` | `~/.dotfiles/ssh/config` |
 | `~/.config/starship.toml` | `~/.dotfiles/starship/starship.toml` |
-| `~/.config/nvim` | `~/.dotfiles/nvim` |
 | `~/.config/ghostty/config` | `~/.dotfiles/ghostty/config` |
 | `~/.config/zed/settings.json` | `~/.dotfiles/zed/settings.json` |
 
@@ -139,7 +137,7 @@ ssh-add -l  # Should list your keys
 | Role | macOS | Linux | Description |
 |------|:-----:|:-----:|-------------|
 | homebrew | ✓ | - | Install Homebrew and packages |
-| apt | - | ✓ | Install apt packages |
+| apt | - | ✓ | apt packages, starship, zellij, Rex server |
 | shell | ✓ | ✓ | oh-my-zsh, set zsh as default |
 | python | ✓ | ✓ | Install uv |
 | node | ✓ | ✓ | Install fnm + Node.js LTS |
@@ -152,6 +150,8 @@ ssh-add -l  # Should list your keys
 2. **Create `~/.gitconfig.local`** with your name and email
 3. **Create `~/.zshrc.local`** for machine-specific settings (optional)
 4. **Enable an SSH agent** (Bitwarden or 1Password) and add your keys
+5. **macOS: Rex** has no Homebrew cask; install the app (it includes Rex Server) from
+   https://www.superlogical.com/rex/download
 
 ## Updating
 

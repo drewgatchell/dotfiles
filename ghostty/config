@@ -35,7 +35,7 @@ window-height = 36
 
 cursor-style = block
 cursor-style-blink = false
-shell-integration-features = cursor
+shell-integration-features = cursor,ssh-env,ssh-terminfo
 
 # =============================================================================
 # Behavior

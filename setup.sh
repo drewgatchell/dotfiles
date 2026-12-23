@@ -23,7 +23,7 @@ fi
 # Clone dotfiles if not present (for curl|bash usage)
 if [[ ! -d "${DOTFILES_DIR}" ]]; then
     echo "==> Cloning dotfiles repository..."
-    git clone https://github.com/drew/dotfiles.git "${DOTFILES_DIR}"
+    git clone https://github.com/drewgatchell/dotfiles.git "${DOTFILES_DIR}"
     cd "${DOTFILES_DIR}"
 else
     cd "${DOTFILES_DIR}"

@@ -1,8 +1,7 @@
 # ~/.gitconfig - Portable git configuration
-# Managed by dotfiles: https://github.com/drew/dotfiles
+# Managed by dotfiles: https://github.com/drewgatchell/dotfiles
 
 [core]
-    editor = nvim
     excludesFile = ~/.gitignore_global
     autocrlf = input
     pager = less -FRX

@@ -12,23 +12,67 @@
   become: true
 
 - name: Install Starship (Linux)
+  become: true
   ansible.builtin.shell: |
     curl -sS https://starship.rs/install.sh | sh -s -- -y
   args:
     creates: /usr/local/bin/starship
 
-- name: Install Neovim (Linux x86_64) - Download AppImage
-  ansible.builtin.get_url:
-    url: https://github.com/neovim/neovim/releases/latest/download/nvim.appimage
-    dest: /usr/local/bin/nvim
-    mode: '0755'
-  become: true
-  when: ansible_facts['architecture'] == "x86_64"
+# --- zellij: not in Debian; pinned release binary (zellij_version) ---
+- name: Check installed zellij version (Linux)
+  ansible.builtin.command: /usr/local/bin/zellij --version
+  register: apt_zellij_installed
+  changed_when: false
+  failed_when: false
 
-- name: Install Neovim (Linux ARM64) - Download AppImage
-  ansible.builtin.get_url:
-    url: https://github.com/neovim/neovim/releases/latest/download/nvim-linux-arm64.appimage
-    dest: /usr/local/bin/nvim
+- name: Install zellij (Linux) {{ zellij_version }}
+  ansible.builtin.unarchive:
+    src: "https://github.com/zellij-org/zellij/releases/download/v{{ zellij_version }}/zellij-{{ ansible_facts['architecture'] }}-unknown-linux-musl.tar.gz"
+    dest: /usr/local/bin
+    remote_src: true
     mode: '0755'
   become: true
-  when: ansible_facts['architecture'] == "aarch64"
+  when: apt_zellij_installed.stdout != 'zellij ' ~ zellij_version
+
+# --- Rex (superlogical.com/rex): server from the vendor's apt repo ---
+# Debian ships an unrelated Perl package also named "rex"; pin it away so
+# only the vendor's package can ever be installed under that name.
+- name: Add the Rex apt repository (Linux)
+  ansible.builtin.deb822_repository:
+    name: rex
+    types: deb
+    uris: https://pkgs.superlogical.com/rex/apt
+    suites: stable
+    components: main
+    architectures: "{{ 'arm64' if ansible_facts['architecture'] == 'aarch64' else 'amd64' }}"
+    signed_by: https://pkgs.superlogical.com/rex/keys/rex.asc
+  become: true
+
+- name: Prefer the vendor's rex over Debian's (Linux)
+  ansible.builtin.copy:
+    dest: /etc/apt/preferences.d/rex
+    mode: '0644'
+    content: |
+      Package: rex
+      Pin: origin pkgs.superlogical.com
+      Pin-Priority: 1001
+
+      Package: rex
+      Pin: release *
+      Pin-Priority: -1
+  become: true
+
+- name: Install Rex (Linux)
+  ansible.builtin.apt:
+    name: rex
+    state: present
+    update_cache: true
+  become: true
+
+# Per-user server: the packaged user socket starts rex on first connection.
+- name: Enable the per-user Rex socket (Linux)
+  ansible.builtin.systemd_service:
+    name: rex.socket
+    scope: user
+    enabled: true
+    state: started

@@ -4,6 +4,8 @@ dotfiles_dir: "{{ ansible_facts['env']['HOME'] }}/.dotfiles"
 
 # Tool versions
 python_version: "3.14"
+# Linux installs zellij from its GitHub release (not packaged in Debian); macOS uses Homebrew.
+zellij_version: "0.45.1"
 
 # Homebrew packages (macOS)
 homebrew_packages:
@@ -16,7 +18,7 @@ homebrew_packages:
   - jq
   - fzf
   - ripgrep
-  - neovim
+  - zellij
   - bitwarden-cli
 
 # Casks may declare `app` so the role can skip install when the app
@@ -55,8 +57,6 @@ dotfile_links:
     dest: "{{ ansible_facts['env']['HOME'] }}/.ssh/config"
   - src: starship/starship.toml
     dest: "{{ ansible_facts['env']['HOME'] }}/.config/starship.toml"
-  - src: nvim
-    dest: "{{ ansible_facts['env']['HOME'] }}/.config/nvim"
   - src: ghostty/config
     dest: "{{ ansible_facts['env']['HOME'] }}/.config/ghostty/config"
   - src: zed/settings.json

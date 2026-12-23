@@ -41,7 +41,10 @@ fi
 # Local binaries (uv, pipx, etc.)
 export PATH="$HOME/.local/bin:$PATH"
 
-# Cargo (Rust toolchain, also where uv lives on Linux)
+# Personal scripts/symlinks (e.g. wokwi-cli)
+export PATH="$HOME/bin:$PATH"
+
+# Cargo (Rust toolchain)
 export PATH="$HOME/.cargo/bin:$PATH"
 
 # --- Development Tools ---
@@ -83,7 +86,6 @@ alias la="ls -A"
 alias l="ls -CF"
 
 # Modern tool replacements
-command -v nvim &> /dev/null && alias vim="nvim"
 command -v rg &> /dev/null && alias grep="rg"
 
 # Directory navigation
@@ -142,3 +144,14 @@ mkcd() {
 # Source machine-specific config (not tracked in git).
 # Use ~/.zshrc.local for: KUBECONFIG, work aliases, project-specific settings.
 [[ -f "$HOME/.zshrc.local" ]] && source "$HOME/.zshrc.local"
+
+# Linuxbrew and mise, only where installed (this file is shared with macOS and fresh machines)
+[[ -x /home/linuxbrew/.linuxbrew/bin/brew ]] && eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv zsh)"
+command -v mise &> /dev/null && eval "$(mise activate zsh)"
+
+# Load private tokens (WOKWI_CLI_TOKEN etc.)
+[[ -r ~/.config/secrets/env ]] && source ~/.config/secrets/env
+export GPG_TTY=$(tty)
+
+# Cache the GPG passphrase so pass-secret-service (the Secret Service keyring) can decrypt
+keyring-unlock() { gpg -d ~/.password-store/secret-service/Default/*.gpg >/dev/null && echo unlocked; }
